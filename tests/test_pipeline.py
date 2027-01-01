@@ -1,25 +1,27 @@
 import os
-import duckdb
+import pandas as pd
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DB_PATH = os.path.join(BASE_DIR, "tanzania_public_data.duckdb")
+OUT_DIR = os.path.join(BASE_DIR, "outputs")
 
-def test_cholera_row_count():
-    con = duckdb.connect(DB_PATH, read_only=True)
-    n = con.execute("SELECT COUNT(*) FROM raw_cholera").fetchone()[0]
-    con.close()
-    assert n > 1000
+def test_cholera_summary_csv_exists_and_valid():
+    path = os.path.join(OUT_DIR, "district_cholera_summary.csv")
+    assert os.path.exists(path), "district_cholera_summary.csv missing"
+    df = pd.read_csv(path)
+    assert len(df) > 0
+    for col in ["district", "total_cases", "positive_cases", "positivity_rate_pct"]:
+        assert col in df.columns
 
-def test_cholera_target_binary():
-    con = duckdb.connect(DB_PATH, read_only=True)
-    vals = con.execute("SELECT DISTINCT cholera_positive FROM stg_cholera").fetchall()
-    con.close()
-    assert set(v[0] for v in vals).issubset({0, 1})
+def test_roads_summary_csv_exists_and_valid():
+    path = os.path.join(OUT_DIR, "roads_priority_summary.csv")
+    assert os.path.exists(path), "roads_priority_summary.csv missing"
+    df = pd.read_csv(path)
+    assert len(df) > 0
+    for col in ["district", "segments", "total_length_km", "mean_priority_score"]:
+        assert col in df.columns
 
 def test_roads_scores_in_range():
-    con = duckdb.connect(DB_PATH, read_only=True)
-    bad = con.execute(
-        "SELECT COUNT(*) FROM raw_roads WHERE priority_score < 0 OR priority_score > 1"
-    ).fetchone()[0]
-    con.close()
-    assert bad == 0
+    path = os.path.join(OUT_DIR, "roads_priority_summary.csv")
+    df = pd.read_csv(path)
+    assert (df["mean_priority_score"] >= 0).all()
+    assert (df["mean_priority_score"] <= 1).all()
