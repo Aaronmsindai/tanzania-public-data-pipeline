@@ -1,4 +1,7 @@
 # Tanzania Public Data Pipeline
+## Live Demo
+
+🔗 **[Open the Streamlit Scorecard](https://tanzania-public-data-pipeline-8cpczyxkz2xrzwhnf39rdm.streamlit.app)**
 
 Reproducible SQL + DuckDB data engineering pipeline and data quality scorecard combining two Tanzanian public-sector datasets:
 1. **CholeraClima-TZ** — Dar es Salaam cholera surveillance, geospatial, and meteorological data
