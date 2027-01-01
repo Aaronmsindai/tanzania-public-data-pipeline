@@ -12,7 +12,6 @@ OUT_DIR = os.path.join(BASE_DIR, "outputs")
 
 st.subheader("Pipeline Summary Outputs")
 
-# Load committed summary CSVs (always available on Streamlit Cloud)
 cholera_summary_path = os.path.join(OUT_DIR, "district_cholera_summary.csv")
 roads_summary_path = os.path.join(OUT_DIR, "roads_priority_summary.csv")
 
@@ -32,7 +31,6 @@ if os.path.exists(roads_summary_path):
 else:
     st.warning("roads_priority_summary.csv not found in outputs/.")
 
-# Optional: if DuckDB exists (local run), show missingness for raw_cholera
 if os.path.exists(DB_PATH):
     try:
         con = duckdb.connect(DB_PATH, read_only=True)
@@ -43,7 +41,7 @@ if os.path.exists(DB_PATH):
         miss["missing_pct"] = (miss["missing_count"] / len(df) * 100).round(2)
         st.dataframe(miss.sort_values("missing_pct", ascending=False), use_container_width=True)
         con.close()
-    except Exception as e:
+    except Exception:
         st.info("DuckDB file exists but could not be read in cloud environment.")
 else:
     st.info("Local DuckDB file not found (expected on Streamlit Cloud). Showing committed summary outputs above.")
