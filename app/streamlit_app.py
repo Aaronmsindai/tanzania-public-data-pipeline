@@ -10,45 +10,40 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DB_PATH = os.path.join(BASE_DIR, "tanzania_public_data.duckdb")
 OUT_DIR = os.path.join(BASE_DIR, "outputs")
 
-con = duckdb.connect(DB_PATH, read_only=True)
+st.subheader("Pipeline Summary Outputs")
 
-# Overview metrics
-st.subheader("Dataset Overview")
-c1, c2, c3 = st.columns(3)
+# Load committed summary CSVs (always available on Streamlit Cloud)
+cholera_summary_path = os.path.join(OUT_DIR, "district_cholera_summary.csv")
+roads_summary_path = os.path.join(OUT_DIR, "roads_priority_summary.csv")
 
-cholera_n = con.execute("SELECT COUNT(*) FROM raw_cholera").fetchone()[0]
-roads_n = con.execute("SELECT COUNT(*) FROM raw_roads").fetchone()[0]
-cholera_pos = con.execute("SELECT SUM(cholera_positive) FROM stg_cholera").fetchone()[0]
+if os.path.exists(cholera_summary_path):
+    df_cholera = pd.read_csv(cholera_summary_path)
+    st.markdown("### District Cholera Summary")
+    st.dataframe(df_cholera, use_container_width=True)
+    st.metric("Districts in cholera summary", f"{len(df_cholera):,}")
+else:
+    st.warning("district_cholera_summary.csv not found in outputs/.")
 
-c1.metric("Cholera records", f"{cholera_n:,}")
-c2.metric("Positive cholera cases", f"{cholera_pos:,}")
-c3.metric("Top-200 road segments", f"{roads_n:,}")
+if os.path.exists(roads_summary_path):
+    df_roads = pd.read_csv(roads_summary_path)
+    st.markdown("### Roads Priority Summary")
+    st.dataframe(df_roads, use_container_width=True)
+    st.metric("Districts in roads summary", f"{len(df_roads):,}")
+else:
+    st.warning("roads_priority_summary.csv not found in outputs/.")
 
-# Missingness summary (cholera)
-st.subheader("Missing Values — raw_cholera")
-missing_df = con.execute("""
-    SELECT column_name,
-           COUNT(*) - COUNT(column_name) AS null_count
-    FROM information_schema.columns
-    WHERE table_name = 'raw_cholera'
-    LIMIT 1
-""").fetchdf()
-
-# Simpler: use pandas from DuckDB
-cholera_df = con.execute("SELECT * FROM raw_cholera").fetchdf()
-miss = cholera_df.isna().sum().reset_index()
-miss.columns = ["column", "missing_count"]
-miss["missing_pct"] = (miss["missing_count"] / len(cholera_df) * 100).round(2)
-st.dataframe(miss.sort_values("missing_pct", ascending=False), use_container_width=True)
-
-# District cholera summary
-st.subheader("District Cholera Summary")
-dist_df = con.execute("SELECT * FROM district_cholera_summary").fetchdf()
-st.dataframe(dist_df, use_container_width=True)
-
-# Roads priority summary
-st.subheader("Roads Priority Summary")
-roads_df = con.execute("SELECT * FROM roads_priority_summary").fetchdf()
-st.dataframe(roads_df, use_container_width=True)
-
-con.close()
+# Optional: if DuckDB exists (local run), show missingness for raw_cholera
+if os.path.exists(DB_PATH):
+    try:
+        con = duckdb.connect(DB_PATH, read_only=True)
+        st.markdown("### Raw Cholera Missingness (Local DuckDB)")
+        df = con.execute("SELECT * FROM raw_cholera").fetchdf()
+        miss = df.isna().sum().reset_index()
+        miss.columns = ["column", "missing_count"]
+        miss["missing_pct"] = (miss["missing_count"] / len(df) * 100).round(2)
+        st.dataframe(miss.sort_values("missing_pct", ascending=False), use_container_width=True)
+        con.close()
+    except Exception as e:
+        st.info("DuckDB file exists but could not be read in cloud environment.")
+else:
+    st.info("Local DuckDB file not found (expected on Streamlit Cloud). Showing committed summary outputs above.")
