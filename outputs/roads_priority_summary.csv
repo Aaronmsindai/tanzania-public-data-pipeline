@@ -1,0 +1,4 @@
+district,segments,total_length_km,mean_priority_score,max_priority_score
+Mvomero,9,113.55,0.604,0.6756867634345936
+Morogoro,27,258.65,0.587,0.6849153594631949
+Morogoro Urban,164,102.46,0.574,0.7128795228512771
